@@ -1,18 +1,19 @@
-# PaddleOCR 服务镜像（CPU 版，约 1.2GB）
+# 轻量 OCR 服务镜像（RapidOCR / ONNX，约 400MB，构建 3~5 分钟）
 FROM python:3.10-slim
 
 WORKDIR /app
 
-# OpenCV 运行所需系统库
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 libgl1 libgomp1 libsm6 libxext6 libxrender1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple
+RUN pip install --no-cache-dir -r requirements.txt \
+    -i https://mirrors.cloud.tencent.com/pypi/simple \
+    --extra-index-url https://mirrors.aliyun.com/pypi/simple
 
-# 构建时把 PP-OCR 模型下载进镜像，运行期不依赖外网下载
-RUN python -c "from paddleocr import PaddleOCR; PaddleOCR(use_angle_cls=False, lang='en', show_log=False)"
+# 构建时预热一次，确保模型加载正常（模型已包含在 wheel 内，不联网下载）
+RUN python -c "from rapidocr_onnxruntime import RapidOCR; RapidOCR()"
 
 COPY app.py .
 
